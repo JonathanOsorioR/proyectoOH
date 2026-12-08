@@ -1,0 +1,38 @@
+ Elija un problema NP-Completo y resuélvalo usando al menos 3 de las
+metaheurísticas vistas en clase (poblacional o de solución única). Pueden ser:
+• Disponibles en los retos mundiales de optimización (MinasLAP)
+• Algún problema de optimización de la facultad
+• Alguna instancia benchmark de problemas NP-completos
+• Explique bien en qué consiste el problema, así como su formulación general
+(función objetivo y restricciones) y por qué es considerado un problema NPCompleto.
+– Indique la fuente de datos para la instancia del problema a resolver e incluya las referencias
+que considere relevantes.
+Curso: Optimización Heurística (Laura Lotero)
+Facultad de Minas
+Sede Medellín
+Solución computacional
+• Suba el código utilizado con comentarios:
+– Si es una librería: Poner la referencia y enlace a documentación de la misma (en el
+informe). De igual forma, comentar en el código lo que se modificó para adecuarlo
+al problema elegido
+– Si es desarrollo propio, comentarlo paso a paso
+– Si fue generado o mejorado usando IA, por favor incluya la referencia de la IA que
+usó (cuál y para qué)
+– El código de las diferentes MH utilizadas debe estar en un solo archivo
+(.ipynb o .py)
+Curso: Optimización Heurística (Laura Lotero)
+Facultad de Minas
+Sede Medellín
+Informe
+• El informe debe ser de 3 a 5 páginas siguiendo el formato de springer lecture
+notes on computer science. Debe contener:
+– Introducción donde se explique el problema NP completo que se va a resolver (ver diap
+anteriores)
+– Breve explicación de las MH usadas (incluir las referencias que considere necesarias),
+pseudocódigo o diagrama de flujo de las MH usadas/adaptadas, los parámetros usados y
+cómo ajustó sus valores, cuál fue el manejo de restricciones que hizo y todo lo que
+considere relevante.
+– Información del Dataset: referencia y métricas básicas
+– Resultados y discusión (análisis crítico de los resultados y validación de los mismos)
+– Conclusiones
+– Referencias (según el formato de springer)

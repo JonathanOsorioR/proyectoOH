@@ -1,0 +1,54 @@
+{
+  "entorno": "Google Colab",
+  "python": "3.13.18",
+  "sistema": "Linux 6.6.159+",
+  "familias": [
+    "A",
+    "P"
+  ],
+  "limite_instancias": null,
+  "num_instancias": 20,
+  "n_corridas": 3,
+  "semilla_base": 42,
+  "indice_instancia_grafica": 0,
+  "instancia_graficada": "A-n32-k5",
+  "algoritmos_activos": [
+    "ILS",
+    "ILS especializada",
+    "GA (plantilla)",
+    "Recocido simulado",
+    "VNS"
+  ],
+  "parametros": {
+    "ILS": {
+      "iteraciones_maximas": 30,
+      "fuerza_perturbacion": 3,
+      "tamano_vecindario": 20,
+      "max_mejoras_locales": 10
+    },
+    "ILS especializada": {
+      "limite_tiempo_segundos": 1.0
+    },
+    "GA (plantilla)": {
+      "presupuesto_segundos": 1.0,
+      "tamano_poblacion": 6,
+      "generaciones_maximas": 20,
+      "cantidad_hijos": 1,
+      "probabilidad_cruce": 0.9,
+      "probabilidad_mutacion": 0.1,
+      "tamano_vecindario": 8,
+      "max_mejoras_locales": 2,
+      "pasos_recocido": 10
+    },
+    "Recocido simulado": {
+      "iteraciones_maximas": 300,
+      "temperatura_inicial": null,
+      "tasa_enfriamiento": 0.98
+    },
+    "VNS": {
+      "k_max": 4,
+      "limite_tiempo_segundos": 1.0
+    }
+  },
+  "corridas_no_factibles": 72
+}

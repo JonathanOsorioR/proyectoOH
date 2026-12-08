@@ -1,0 +1,7 @@
+{
+  "tiny": {
+    "cost": 10,
+    "type": "optimal",
+    "source": "Óptimo exacto comprobado por enumeración de los órdenes y particiones factibles de este ejemplo pequeño"
+  }
+}

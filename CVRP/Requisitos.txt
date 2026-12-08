@@ -1,0 +1,183 @@
+================================================================================
+SÍNTESIS TEÓRICA Y METODOLÓGICA PARA PROYECTOS DE OPTIMIZACIÓN HEURÍSTICA (MH)
+Basado en el curso de Optimización Heurística (Prof. Laura Lotero - UNAL)
+================================================================================
+
+El propósito de este documento es servir como marco de referencia para justificar
+teóricamente cada decisión de diseño, implementación y validación en un proyecto
+aplicado de Metaheurísticas (MH).
+
+--------------------------------------------------------------------------------
+1. MANEJO DE RESTRICCIONES (Clase 11)
+--------------------------------------------------------------------------------
+Justificación teórica: Las MH están diseñadas originalmente para problemas sin
+restricciones guiadas por la función de aptitud (fitness). En problemas reales,
+las restricciones particionan el espacio de búsqueda (S) en dos subconjuntos
+disjuntos: el espacio factible (F) y el no factible (U), generando a menudo
+espacios discontinuos.
+
+A. Clasificación de las restricciones del proyecto:
+   - Por obligatoriedad: Fuertes (hard - obligatorias, definen F) vs. Débiles
+     (soft - deseables, se pueden relajar o penalizar).
+   - Por formulación: Explícitas (ecuaciones/inecuaciones dadas) vs. Implícitas
+     (inherentes a la estructura de representación de la solución).
+   - Por naturaleza matemática: Lineales vs. No lineales.
+
+B. Estrategias de manejo (Seleccionar y justificar según el tipo de MH y F):
+
+   ENFOQUE 1: Exploración restringida (Solo opera en F)
+   - Estrategia de Rechazo ("Pena de muerte"): Ignora soluciones en U.
+     * Alineación teórica: Solo recomendable si F es convexo y ocupa una gran
+       proporción de S. Si F es muy pequeño o disjunto, sacrifica diversidad y
+       estanca la búsqueda.
+   - Estrategia de Reparación: Transforma una solución infactible en la factible
+     más cercana mediante un operador heurístico específico (ej. greedy o aleatorio).
+     * Alineación teórica: Ideal para problemas combinatorios (ej. mochila,
+       rutas, scheduling) donde es fácil diseñar reglas constructivas de arreglo.
+
+   ENFOQUE 2: Exploración completa (Opera en S = F U U)
+   - Regla de Deb (Clasificación basada en factibilidad):
+     * Alineación teórica: Estándar en algoritmos poblacionales/evolutivos para
+       el operador de selección sin necesidad de ajustar pesos de penalización:
+       1) Toda solución factible vence a una infactible.
+       2) Entre dos factibles, gana la de mejor función objetivo.
+       3) Entre dos infactibles, gana la que tenga menor grado de violación.
+   - Funciones de Penalización: Transforma el problema restringido en uno no
+     restringido modificando la función objetivo:
+     * Minimización: f'(x) = f(x) + w * P(x)
+     * Maximización: f'(x) = f(x) - w * P(x)
+     * Tipos de métricas de violación P(x):
+       - Conteo de restricciones violadas (solo útil si todas pesan igual y
+         hay muchas restricciones).
+       - Distancia o grado de infactibilidad (recomendado):
+         - Igualdad (g_j(x) = B_j): C_j = |g_j(x) - B_j|
+         - Desigualdad (g_j(x) <= B_j): C_j = max{0, g_j(x) - B_j}
+         - Enteros: C_j = [sen(pi * x)]^4
+       - Formas funcionales de castigo: Logarítmica (suave), Lineal, o
+         Cuadrática (severa).
+     * Pesos (w): Pueden ser estáticos o dinámicos (aumentan con las
+       iteraciones para permitir exploración en U al inicio y forzar
+       factibilidad/explotación en F al final).
+
+--------------------------------------------------------------------------------
+2. GESTIÓN DE PARÁMETROS Y EQUILIBRIO EXPLORACIÓN/EXPLOTACIÓN (Clase 12)
+--------------------------------------------------------------------------------
+Justificación teórica: El desempeño de una MH depende de su capacidad para
+intensificar la exploración en etapas tempranas (diversificación) y la
+explotación en etapas tardías (intensificación), evitando convergencia prematura
+o estancamiento en óptimos locales. No existe un vector de parámetros óptimo
+universal (Teorema No Free Lunch).
+
+A. Efecto teórico de los parámetros principales:
+   - Aumentan EXPLORACIÓN: Mayor tamaño de población/vecindario, mayor lista tabú,
+     alta temperatura inicial (SA), alta tasa de mutación/cruce (AG), alta tasa
+     de evaporación (ACO), mayor inercia w y coef. cognitivo (PSO).
+   - Aumentan EXPLOTACIÓN: Criterio de aspiración (TS), baja temperatura final y
+     enfriamiento rápido (SA), elitismo (AG), mayor peso de feromona (ACO),
+     mayor coef. social (PSO).
+
+B. Metodologías para definir los parámetros en el proyecto:
+   1. Ajuste Offline (Antes de ejecutar la MH - Meta-optimización):
+      - Por analogía: Basado en literatura previa para problemas similares.
+      - Grid Search (Rejilla de búsqueda): Evaluación sistemática de combinaciones.
+      - Diseño de Experimentos (DOE): Uso de estadística (ej. ANOVA, Taguchi)
+        para determinar la sensibilidad y significancia de los parámetros.
+   2. Control Adaptativo (Online - Determinístico):
+      - Los parámetros cambian durante la corrida según una regla predefinida
+        en función de la iteración actual (t).
+      - Ejemplo en AG (Back & Schutz, 1996): P_muta(t) = 1 / [2 + ((l - 2)/T)*t],
+        donde l es la longitud de la cadena y T el máximo de iteraciones.
+   3. Autoadaptación (Online - Retroalimentado):
+      - Los parámetros cambian dinámicamente según métricas de desempeño en
+        tiempo real de la búsqueda:
+        * Desviación estándar de la población -> mide diversidad.
+        * Media de la población -> mide efectividad.
+        * Iteraciones sin mejora -> mide estancamiento.
+        * Desempeño online (promedio aptitud últimas k iteraciones) vs.
+          offline (promedio mejores aptitudes últimas k iteraciones).
+
+--------------------------------------------------------------------------------
+3. HIBRIDACIÓN DE METAHEURÍSTICAS (Clase 13)
+--------------------------------------------------------------------------------
+Justificación teórica: Dado el Teorema del No Free Lunch, ninguna MH pura domina
+en todos los problemas. La hibridación busca SINERGIA combinando técnicas con
+fortalezas complementarias (ej. algoritmos poblacionales para exploración global
++ búsqueda local para explotación intensiva).
+
+A. Taxonomía de Talbi (2013) para clasificar el diseño híbrido del proyecto:
+   1. Clasificación Jerárquica (Nivel + Modo de ejecución):
+      - Nivel Bajo (Low-level - L): Una función interna de una MH es
+        reemplazada por otra MH (relación Master-Esclavo / Integrada).
+      - Nivel Alto (High-level - H): Cada MH es autocontenida y cooperan sin
+        estar inmersas una dentro de la otra (Colaborativa).
+      - Modo Secuencial / Relevo (Relay - R): Se ejecutan en serie; la salida
+        de una es la entrada de la otra (flujo unidireccional).
+      - Modo Co-evolutivo / Trabajo en equipo (Teamwork - T / C): Ejecución
+        paralela con intercambio bidireccional de información.
+      * Combinaciones resultantes: LRH, LTH, HRH, HTH.
+        - Ejemplo clásico HRH: Ejecutar un Algoritmo Genético (P-metaheuristic)
+          para hallar buenas regiones y pasar la mejor solución/población a una
+          Búsqueda Local o SA (S-metaheuristic) para refinarla.
+        - Ejemplo clásico LRH: Búsqueda Local Iterada (ILS) donde tras una
+          perturbación ("kick") y búsqueda local, se usa el criterio de
+          aceptación de Enfriamiento Simulado (SA).
+   2. Clasificación Plana (Flat):
+      - Tipo: Homogénea (misma MH con distintos parámetros) vs. Heterogénea
+        (diferentes MH).
+      - Dominio: Global (todas buscan en todo S) vs. Parcial (descomposición del
+        problema en subespacios).
+      - Función: Generalista vs. Especialista.
+
+B. Otras arquitecturas híbridas avanzadas:
+   - Matheurísticos: Combinación de MH con Programación Matemática (PM) exacta.
+     * Aplicaciones: Usar MH para fijar variables difíciles y resolver las
+       libres con PM exacta; o usar relajaciones lineales para guiar vecindarios.
+   - Hiper-heurísticas: Nivel superior que selecciona dinámicamente qué MH o
+     heurística de bajo nivel aplicar en cada iteración según su desempeño.
+
+C. Trade-off a documentar en el proyecto:
+   - Ventaja: Mayor calidad de solución y convergencia más rápida.
+   - Desventaja: Mayor complejidad de implementación, incremento en el número
+     de parámetros a calibrar y posible pérdida de generalidad.
+
+--------------------------------------------------------------------------------
+4. PROTOCOLO DE VALIDACIÓN Y MÉTRICAS DE DESEMPEÑO (Clase 12)
+--------------------------------------------------------------------------------
+Justificación teórica: Debido a la naturaleza estocástica de las MH, no existe
+prueba analítica de convergencia. La validación debe ser empírica y estadística,
+ejecutando el algoritmo 'm' veces (típicamente m >= 30) con semillas aleatorias
+independientes.
+
+A. Métricas de Calidad de Solución (sobre las 'm' réplicas):
+   - Media (x_barra) y Desviación Estándar (s) de los valores óptimos hallados f_i(x).
+     (Evalúa efectividad promedio y robustez/estabilidad del algoritmo).
+   - Mejor valor encontrado (Best) y Peor valor encontrado (Worst).
+
+B. Métricas comparativas respecto a un Valor de Referencia (Best Known - BK):
+   (El BK puede ser el óptimo exacto, una cota de relajación o el mejor de la
+   literatura f^ref(x)).
+   - Error Cuadrático Medio (MSE):
+     MSE = (1/m) * Sum_{i=1..m} [ (f_i(x) - f^ref(x))^2 ]
+   - Porcentaje de Error Medio Absoluto (MAPE / Gap promedio %):
+     MAPE = (1/m) * Sum_{i=1..m} [ |f_i(x) - f^ref(x)| / |f^ref(x)| ]
+   - Gap Máximo (MAX %):
+     MAX = Max_{1<=i<=m} [ |f_i(x) - f^ref(x)| / |f^ref(x)| ]
+   - Tasa de éxito: Proporción de las 'm' corridas que alcanzan el BK (o entran
+     en una tolerancia epsilon).
+
+C. Métricas de Eficiencia Computacional y Convergencia:
+   - Tiempo promedio y máximo de ejecución (especificar hardware: CPU/RAM).
+   - Gráficas de convergencia (Iteraciones vs. Mejor f(x)):
+     * Deben mostrar comportamiento asintótico suave.
+     * Caída vertical abrupta inicial seguida de línea plana = posible
+       convergencia prematura en óptimo local.
+     * Oscilación errática = exceso de exploración / falta de convergencia.
+   - Evolución de la diversidad: Gráfica de desviación estándar de la población
+     a través de las iteraciones (debe pasar de alta variabilidad a baja).
+
+D. Criterio de Parsimonia (Criterio de Información de Akaike - AIC):
+   - Si se comparan dos variantes del algoritmo (ej. MH pura vs. Híbrida) con
+     rendimiento similar, se prefiere la que tenga menos parámetros (p).
+   - Fórmula: AIC = log(MSE) + (2 * p) / m
+   - El mejor modelo es el que obtiene el MENOR valor de AIC.
+================================================================================

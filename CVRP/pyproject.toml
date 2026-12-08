@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cvrp"
+version = "0.1.0"
+description = "Baseline CVRP solver and CVRPLIB benchmark evaluator"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "matplotlib>=3.7",
+    "pyvrp>=0.14.1,<0.15; python_version >= '3.11'",
+    "pyvrp>=0.11.3,<0.12; python_version < '3.11'",
+    "vrplib>=1.5",
+]
+
+[project.optional-dependencies]
+notebook = ["ipython>=8", "pandas>=2"]
+
+[project.scripts]
+cvrp = "cvrp.__main__:main"
+
+[tool.setuptools]
+packages = ["cvrp", "cvrp.metaheuristicas"]

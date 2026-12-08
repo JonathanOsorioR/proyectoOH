@@ -11,16 +11,21 @@ Rutas = list[list[int]]
 
 
 def costo_ruta(instancia: Instance, ruta: list[int]) -> float:
-    nodo_anterior = instancia.depot
+    matriz = instancia.distance_matrix
+    deposito = instancia.depot - 1
+    nodo_anterior = deposito
     costo = 0.0
     for cliente in ruta:
-        costo += distance(instancia, nodo_anterior, cliente)
-        nodo_anterior = cliente
-    return costo + distance(instancia, nodo_anterior, instancia.depot)
+        costo += matriz[nodo_anterior][cliente - 1]
+        nodo_anterior = cliente - 1
+    return costo + matriz[nodo_anterior][deposito]
 
 
 def costo_solucion(instancia: Instance, rutas: Rutas) -> float:
-    return sum(costo_ruta(instancia, ruta) for ruta in rutas)
+    total = 0
+    for ruta in rutas:
+        total += costo_ruta(instancia, ruta)
+    return total
 
 
 def particionar_recorrido(

@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
+import numpy as np
 import vrplib
 
 
@@ -32,13 +34,13 @@ class Instance:
     fixed_vehicle_count: int | None
     coordinates: dict[int, tuple[float, float]]
     demands: dict[int, int]
-    distance_matrix: tuple[tuple[float, ...], ...]
+    distance_matrix: tuple[memoryview, ...] = field(compare=False)
     depot: int
     distance_limit: float
     edge_weight_type: str
     reference_is_optimal: bool
 
-    @property
+    @cached_property
     def customers(self) -> tuple[int, ...]:
         return tuple(node for node in range(1, self.dimension + 1) if node != self.depot)
 
@@ -87,43 +89,57 @@ def _fixed_vehicle_count(
     return vehicles
 
 
-def _build_distance_matrix(raw: dict[str, object], name: str) -> tuple[tuple[float, ...], ...]:
+def _build_distance_matrix(raw: dict[str, object], name: str) -> tuple[memoryview, ...]:
     edge_weights = raw.get("edge_weight")
     if edge_weights is None:
         raise ValueError("the instance does not provide computable edge weights")
 
-    try:
-        matrix = edge_weights.tolist()
-    except AttributeError:
+    if isinstance(edge_weights, np.ndarray):
         matrix = edge_weights
-
-    if not isinstance(matrix, list) or not matrix:
-        raise ValueError("edge-weight matrix is empty or malformed")
-
-    converted: list[list[float]] = []
-    for row in matrix:
-        if not isinstance(row, (list, tuple)):
-            raise ValueError("edge-weight matrix must be two-dimensional")
+    else:
         try:
-            converted_row = [float(weight) for weight in row]
+            rows = list(edge_weights)
+        except TypeError as error:
+            raise ValueError("edge-weight matrix must be two-dimensional") from error
+        if not rows:
+            raise ValueError("edge-weight matrix is empty or malformed")
+        if any(not isinstance(row, (list, tuple, np.ndarray)) for row in rows):
+            raise ValueError("edge-weight matrix must be two-dimensional")
+        if any(len(row) != len(rows) for row in rows):
+            raise ValueError("edge-weight matrix must be square")
+        try:
+            matrix = np.asarray(rows)
         except (TypeError, ValueError) as error:
             raise ValueError("edge weights must be numeric") from error
-        if not all(math.isfinite(weight) and weight >= 0 for weight in converted_row):
-            raise ValueError("edge weights must be finite and non-negative")
-        converted.append(converted_row)
 
-    dimension = len(converted)
-    if any(len(row) != dimension for row in converted):
+    if matrix.ndim != 2 or matrix.size == 0:
+        raise ValueError("edge-weight matrix is empty or malformed")
+    if matrix.shape[0] != matrix.shape[1]:
         raise ValueError("edge-weight matrix must be square")
+
+    if matrix.dtype != np.float64:
+        try:
+            matrix = matrix.astype(np.float64)
+        except (TypeError, ValueError) as error:
+            raise ValueError("edge weights must be numeric") from error
+
+    if not np.all(np.isfinite(matrix)) or np.any(matrix < 0):
+        raise ValueError("edge weights must be finite and non-negative")
 
     edge_weight_type = str(raw.get("edge_weight_type", "")).upper()
     if edge_weight_type == "EUC_2D" and not _is_unrounded_cvrplib_instance(name):
-        converted = [
-            [float(math.floor(weight + 0.5)) for weight in row]
-            for row in converted
-        ]
+        if not matrix.flags.writeable:
+            matrix = matrix.copy()
+        np.add(matrix, 0.5, out=matrix)
+        np.floor(matrix, out=matrix)
 
-    return tuple(tuple(row) for row in converted)
+    matrix = np.ascontiguousarray(matrix, dtype=np.float64)
+    dimension = matrix.shape[0]
+    flat = memoryview(matrix).cast("B").cast("d")
+    return tuple(
+        flat[inicio : inicio + dimension]
+        for inicio in range(0, dimension * dimension, dimension)
+    )
 
 
 def load_instance(path: Path) -> Instance:
